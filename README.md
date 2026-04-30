@@ -9,7 +9,9 @@
 - [What Is This Project?](#what-is-this-project)
 - [Why Is This End-to-End ML?](#why-is-this-end-to-end-ml)
 - [System Architecture](#system-architecture)
+- [Model & Embeddings Logic](#model--embeddings-logic)
 - [What We Achieved](#what-we-achieved)
+- [Testing Strategy (Unit & Integration)](#testing-strategy-unit--integration)
 - [Project Documentation Map](#project-documentation-map)
 - [Project Structure](#project-structure)
 - [Key Findings](#key-findings)
@@ -58,6 +60,19 @@ The system has two parallel inference paths that converge at the FastAPI layer:
 
 ---
 
+## Model & Embeddings Logic
+
+### 1. Sequential Modeling (SASRec)
+We implemented the **SASRec** (Self-Attentive Sequential Recommendation) architecture in PyTorch. Unlike standard collaborative filtering, SASRec models the *temporal* relationship between purchases. It uses Multi-Head Attention to identify which previous items in a user's history are most relevant to predicting the next one.
+
+### 2. Semantic Embeddings (Sentence Transformers)
+For the cold-start problem, we used the `all-MiniLM-L6-v2` model from the **Sentence Transformers** library.
+- **Input:** We concatenated product `title` and `description` for each of the 112,590 items.
+- **Output:** A dense **384-dimensional embedding** per item.
+- **Advantage:** These embeddings capture the semantic meaning of the product. Two "anti-aging serums" will have high cosine similarity in this vector space even if they share no exact keywords, allowing the system to recommend similar products to a brand-new item instantly.
+
+---
+
 ## What We Achieved
 
 | Metric | Value |
@@ -70,6 +85,26 @@ The system has two parallel inference paths that converge at the FastAPI layer:
 | **Relative lift over random** | **+48%** |
 | Cold-start coverage | 112,590 items (100% of catalog) |
 | API response time | < 100ms (warm), < 50ms (cold) |
+
+---
+
+## Testing Strategy (Unit & Integration)
+
+To ensure production reliability, we implemented a comprehensive test suite using `pytest` and `pytest-asyncio`.
+
+### 1. Unit Testing
+We focused on the core logic components:
+- **Model Shapes:** Verified that the SASRec transformer handles various batch sizes and sequence lengths, outputting correctly shaped tensors.
+- **Padding Stability:** Verified that our custom additive padding mask correctly zeroes out padding positions to prevent `NaN` gradients.
+- **Dataset Logic:** Verified that the custom PyTorch `Dataset` correctly shifts targets for sequential prediction and performs negative sampling.
+
+### 2. Integration Testing
+We tested how components work together:
+- **Retrieval Pipeline:** Verified that the `ColdStartRetriever` can successfully load a synthetic embedding index and perform a K-Nearest Neighbors search.
+- **FastAPI Endpoints:** Used `httpx` to test the REST API. We mocked the model engine to verify that `/health`, `/recommend/warm`, and `/recommend/cold` return valid JSON schemas with the correct status codes.
+
+### 3. CI/CD Integration
+These tests are automatically executed on every code push via **GitHub Actions** (`.github/workflows/ci.yml`), ensuring that no changes break the core recommendation logic.
 
 ---
 
@@ -95,6 +130,10 @@ Each step of the ML lifecycle has its own dedicated markdown file. Read them in 
 
 ```
 Recommendation_systems/
+│
+├── .github/workflows/               # GitHub Actions (CI & Retraining)
+│   ├── ci.yml                       # Automated testing & linting
+│   └── retrain.yml                  # Weekly model retraining
 │
 ├── data/
 │   ├── raw/                         # Downloaded parquet files
@@ -131,6 +170,11 @@ Recommendation_systems/
 │       ├── main.py                  # FastAPI application
 │       ├── predictor.py             # Model loading singleton
 │       └── schemas.py               # Pydantic request/response types
+│
+├── tests/                           # Pytest suite
+│   ├── conftest.py                  # Synthetic data fixtures
+│   ├── unit/                        # Component-level tests
+│   └── integration/                 # API & Pipeline tests
 │
 ├── docs/images/                     # Architecture diagrams
 ├── Dockerfile                       # Container definition
