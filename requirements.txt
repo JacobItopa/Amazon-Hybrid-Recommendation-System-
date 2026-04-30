@@ -1,0 +1,30 @@
+# Amazon Hybrid Recommendation System
+# Pinned dependency versions — generated 2026-04-30
+# To install: pip install -r requirements.txt
+
+# ── Data acquisition ────────────────────────────────────────────────────────
+datasets==2.21.0        # HuggingFace datasets (pinned <3.0.0 for trust_remote_code compat)
+
+# ── Data processing ──────────────────────────────────────────────────────────
+pandas==3.0.0
+tqdm==4.67.3
+
+# ── Visualisation ────────────────────────────────────────────────────────────
+matplotlib==3.10.8
+seaborn==0.13.2
+
+# ── Notebook environment ─────────────────────────────────────────────────────
+jupyter==1.1.1
+
+# ── Deep learning ────────────────────────────────────────────────────────────
+torch==2.10.0
+sentence-transformers==5.4.1
+transformers==5.7.0
+Pillow==12.1.0
+
+# ── ML utilities ─────────────────────────────────────────────────────────────
+scikit-learn==1.8.0
+
+# ── API serving ───────────────────────────────────────────────────────────────
+fastapi==0.129.0
+uvicorn==0.41.0
