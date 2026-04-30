@@ -1,0 +1,44 @@
+name: Weekly Model Retraining
+
+on:
+  schedule:
+    - cron: '0 2 * * 0'   # Every Sunday at 2am
+  workflow_dispatch:      # Allows manual trigger from GitHub UI
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -e .
+
+    # Note: These steps require access to the data. 
+    # In a real production environment, you would use cloud storage (S3/GCS) 
+    # to pull/push data and weights. These are placeholders for the pipeline logic.
+    
+    - name: Preprocess Data
+      run: python src/data/make_dataset.py
+
+    - name: Train Model
+      run: python src/models/train.py
+
+    - name: Evaluate Model
+      run: python src/models/evaluate.py
+
+    - name: Upload New Weights
+      uses: actions/upload-artifact@v4
+      with:
+        name: trained-model-weights
+        path: models/sasrec_weights.pth
